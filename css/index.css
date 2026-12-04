@@ -1,0 +1,32 @@
+   .cart-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+        }
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        .total-section {
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .product-image {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        .empty-cart {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+        .btn-cancel {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+        .btn-cancel:hover {
+            background-color: #c82333;
+            border-color: #bd2130;
+        }
