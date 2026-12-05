@@ -110,8 +110,8 @@ function updateCartView() {
         // Mostrar mensaje de carrito vacío
         cartItems.innerHTML = `
                     <div class="empty-cart">
-                        <i class="bi bi-cart-x" style="font-size: 2rem;"></i>
-                        <p class="mt-2">El carrito está vacío</p>
+                        <i class="bi bi-bag"></i>
+                        <p>El carrito está vacío</p>
                     </div>
                 `;
         totalAmount.textContent = '$0.00';
@@ -129,17 +129,15 @@ function updateCartView() {
         const cartItem = document.createElement('div');
         cartItem.className = 'cart-item';
         cartItem.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">${item.producto}</h6>
-                            <small class="text-muted">$${item.precio_venta.toFixed(2)} x ${item.quantity}</small>
-                        </div>
-                        <div class="d-flex align-items-center">
-                            <span class="me-2">$${itemTotal.toFixed(2)}</span>
-                            <button class="btn btn-sm btn-outline-danger remove-item" data-id="${item.id}">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
+                    <div class="cart-item-info">
+                        <p class="cart-item-name">${item.producto}</p>
+                        <span class="cart-item-meta">$${item.precio_venta.toFixed(2)} × ${item.quantity}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="cart-item-total">$${itemTotal.toFixed(2)}</span>
+                        <button type="button" class="btn-icon remove-item" data-id="${item.id}" aria-label="Quitar ${item.producto}">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
                     </div>
                 `;
         cartItems.appendChild(cartItem);
@@ -172,12 +170,23 @@ function cancelSale() {
         return;
     }
 
-    if (confirm('¿Está seguro de que desea cancelar la venta y vaciar el carrito?')) {
-        cart = [];
-        updateCartView();
-
-        //alert('Venta cancelada. El carrito ha sido vaciado.');
-    }
+    Swal.fire({
+        title: '¿Cancelar venta?',
+        text: 'Se vaciará el carrito.',
+        icon: 'question',
+        iconColor: '#0f1f3d',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, cancelar',
+        cancelButtonText: 'No',
+        confirmButtonColor: '#0f1f3d',
+        cancelButtonColor: '#6b7890',
+        reverseButtons: true
+    }).then(result => {
+        if (result.isConfirmed) {
+            cart = [];
+            updateCartView();
+        }
+    });
 }
 
 // Función para aceptar la venta (vaciar carrito y reiniciar formulario)
@@ -211,17 +220,14 @@ function checkout() {
     // Mostrar detalles de la venta en el modal
     const saleDetails = document.getElementById('saleDetails');
     saleDetails.innerHTML = `
-                <h6>Resumen de la Venta:</h6>
-                <ul class="list-group mb-3">
-                    ${cart.map(item => `
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>${item.producto} (${item.quantity})</span>
-                            <span>$${(item.precio_venta * item.quantity).toFixed(2)}</span>
-                        </li>
-                    `).join('')}
-                </ul>
-                <div class="d-flex justify-content-between">
-                    <strong>Total:</strong>
+                ${cart.map(item => `
+                    <div class="summary-row">
+                        <span>${item.producto} <span class="summary-qty">× ${item.quantity}</span></span>
+                        <span>$${(item.precio_venta * item.quantity).toFixed(2)}</span>
+                    </div>
+                `).join('')}
+                <div class="summary-total">
+                    <span>Total</span>
                     <strong>$${total.toFixed(2)}</strong>
                 </div>
             `;
@@ -267,6 +273,13 @@ function printReceipt() {
 
     // Crear ventana de impresión
     const printWindow = window.open('', '_blank');
+
+    // Si el navegador bloqueó la ventana emergente, avisar y conservar la venta
+    if (!printWindow) {
+        showAlertWarning('El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes para este sitio e intente de nuevo.');
+        return;
+    }
+
     printWindow.document.write(`
                 <html>
                     <head>
@@ -292,11 +305,12 @@ function printReceipt() {
 }
 
 function showAlertWarning(text) {
-        Swal.fire({
-             title: 'Bootstrap 4 theme',
-             theme: 'bootstrap-4',
-             title: "Atención",
-             text: text,
-             icon: "warning"
-        })
+    Swal.fire({
+        title: 'Atención',
+        text: text,
+        icon: 'warning',
+        iconColor: '#0f1f3d',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#0f1f3d'
+    });
 }
