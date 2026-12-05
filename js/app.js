@@ -41,6 +41,9 @@ document.addEventListener('DOMContentLoaded', function () {
         productSelect.appendChild(option);
     });
 
+    // Eventos de los productos del carrito (quitar / cambiar cantidad)
+    initCartEvents();
+
     // Evento para agregar producto al carrito
     document.getElementById('addToCartBtn').addEventListener('click', addToCart);
 
@@ -129,15 +132,24 @@ function updateCartView() {
         const cartItem = document.createElement('div');
         cartItem.className = 'cart-item';
         cartItem.innerHTML = `
-                    <div class="cart-item-info">
+                    <div class="cart-item-top">
                         <p class="cart-item-name">${item.producto}</p>
-                        <span class="cart-item-meta">$${item.precio_venta.toFixed(2)} × ${item.quantity}</span>
-                    </div>
-                    <div class="d-flex align-items-center gap-1">
                         <span class="cart-item-total">$${itemTotal.toFixed(2)}</span>
                         <button type="button" class="btn-icon remove-item" data-id="${item.id}" aria-label="Quitar ${item.producto}">
                             <i class="bi bi-x-lg"></i>
                         </button>
+                    </div>
+                    <div class="cart-item-bottom">
+                        <span class="cart-item-meta">$${item.precio_venta.toFixed(2)} c/u</span>
+                        <div class="qty-stepper">
+                            <button type="button" class="qty-btn qty-minus" data-id="${item.id}" aria-label="Restar una unidad" ${item.quantity <= 1 ? 'disabled' : ''}>
+                                <i class="bi bi-dash"></i>
+                            </button>
+                            <input type="number" class="qty-input" data-id="${item.id}" value="${item.quantity}" min="1" inputmode="numeric" aria-label="Cantidad de ${item.producto}">
+                            <button type="button" class="qty-btn qty-plus" data-id="${item.id}" aria-label="Sumar una unidad">
+                                <i class="bi bi-plus"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
         cartItems.appendChild(cartItem);
@@ -146,13 +158,61 @@ function updateCartView() {
     // Actualizar el total
     totalAmount.textContent = `$${total.toFixed(2)}`;
 
-    // Agregar eventos a los botones de eliminar
-    document.querySelectorAll('.remove-item').forEach(button => {
-        button.addEventListener('click', function () {
-            const productId = parseInt(this.getAttribute('data-id'));
+}
+
+// Eventos del carrito (delegados en el contenedor, se registran una sola vez)
+function initCartEvents() {
+    const cartItems = document.getElementById('cartItems');
+
+    // Botones: quitar, restar y sumar
+    cartItems.addEventListener('click', function (e) {
+        const button = e.target.closest('button[data-id]');
+        if (!button) return;
+
+        const productId = parseInt(button.dataset.id);
+        const item = cart.find(i => i.id === productId);
+        if (!item) return;
+
+        if (button.classList.contains('remove-item')) {
             removeFromCart(productId);
-        });
+        } else if (button.classList.contains('qty-minus')) {
+            setItemQuantity(productId, item.quantity - 1);
+        } else if (button.classList.contains('qty-plus')) {
+            setItemQuantity(productId, item.quantity + 1);
+        }
     });
+
+    // Cantidad escrita a mano (se aplica al salir del campo o presionar Enter)
+    cartItems.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('qty-input')) return;
+
+        const productId = parseInt(e.target.dataset.id);
+        const quantity = parseInt(e.target.value);
+
+        if (!quantity || quantity < 1) {
+            showAlertWarning('La cantidad debe ser al menos 1. Para quitar el producto use la ×.');
+            updateCartView(); // Restaurar el valor anterior
+            return;
+        }
+        setItemQuantity(productId, quantity);
+    });
+
+    // Enter en el campo de cantidad confirma el cambio
+    cartItems.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.classList.contains('qty-input')) {
+            e.preventDefault();
+            e.target.blur();
+        }
+    });
+}
+
+// Función para cambiar la cantidad de un producto del carrito
+function setItemQuantity(productId, quantity) {
+    const item = cart.find(i => i.id === productId);
+    if (!item || quantity < 1) return;
+
+    item.quantity = quantity;
+    updateCartView();
 }
 
 // Función para eliminar producto del carrito
